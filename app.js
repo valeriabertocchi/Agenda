@@ -196,7 +196,7 @@
   });
 
   /* ---------- scheda ---------- */
-  let aperta = null, giorniScheda = null; // la voce, e che giorni erano oggi e domani, quando si è aperta la scheda
+  let aperta = null, giorniScheda = null; // la voce com'era all'apertura, e a che giorni corrispondono le scelte
   const quando = (x) => { const r = document.querySelector(`[name=quando]${x ? `[value=${x}]` : ":checked"}`); if (x) r.checked = true; return r && r.value; };
   function regole() {
     const ev = aperta.tipo === "evento";
@@ -205,14 +205,19 @@
     $("s-orari").hidden = !ev || $("s-tutto").checked;
     $("s-dopo").hidden = $("s-orari").hidden || !$("s-ora").value || !$("s-fine").value || $("s-fine").value >= $("s-ora").value;
   }
+  const dataScelta = () => quando() === "altro" ? $("s-data").value || null : giorniScheda[quando()];
+  function scegliData(d) {
+    giorniScheda = { oggi, domani, nessuna: null };
+    quando(!d ? "nessuna" : d === oggi ? "oggi" : d === domani ? "domani" : "altro");
+    $("s-data").value = d || "";
+  }
   function apriScheda(v) {
-    aperta = v; giorniScheda = { oggi, domani, nessuna: null };
+    aperta = v;
     const ev = v.tipo === "evento";
     $("scheda-titolo").textContent = v.id ? (ev ? "Evento" : "Da fare") : "Nuovo evento";
     $("s-cosa").textContent = ev ? "Titolo" : "Cosa";
     $("s-titolo").value = v.titolo; $("s-note").value = v.note || "";
-    quando(!v.data ? "nessuna" : v.data === oggi ? "oggi" : v.data === domani ? "domani" : "altro");
-    $("s-data").value = v.data || "";
+    scegliData(v.data);
     $("s-tutto").checked = !v.ora; $("s-ora").value = v.ora || ""; $("s-fine").value = v.fine || "";
     $("s-elimina").hidden = !v.id; $("s-salva").textContent = v.id ? "Salva" : "Aggiungi evento";
     $("s-errore").hidden = true;
@@ -225,11 +230,11 @@
   $("scheda-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const sbaglio = (t) => { $("s-errore").textContent = t; $("s-errore").hidden = false; };
-    const ev = aperta.tipo === "evento", q = quando();
+    const ev = aperta.tipo === "evento";
     const c = { titolo: $("s-titolo").value.trim(), note: $("s-note").value.trim() };
-    c.data = ev || q === "altro" ? $("s-data").value || null : giorniScheda[q]; // se intanto è passata mezzanotte, la data non slitta
+    c.data = ev ? $("s-data").value || null : dataScelta();
     if (!c.titolo) return sbaglio("Scrivi un titolo.");
-    if ((ev || q === "altro") && !c.data) return sbaglio("Scegli un giorno.");
+    if ((ev || quando() === "altro") && !c.data) return sbaglio("Scegli un giorno.");
     if (ev) {
       c.ora = $("s-tutto").checked ? null : $("s-ora").value || null;
       c.fine = c.ora ? $("s-fine").value || null : null;
@@ -268,7 +273,9 @@
     const o = iso(new Date());
     if (o === oggi) return;
     if (giorno === oggi) { giorno = o; mese = o.slice(0, 7); }
+    const scelta = $("scheda").open && aperta.tipo !== "evento" && !(quando() === "altro" && !$("s-data").value) ? { d: dataScelta() } : null;
     oggi = o; domani = piu(o, 1);
+    if (scelta) { scegliData(scelta.d); regole(); } // con una scheda aperta resta la stessa data, e "Domani" diventa "Oggi"
     disegna();
   }
   setInterval(nuovoGiorno, 30000);
