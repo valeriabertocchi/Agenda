@@ -25,12 +25,12 @@
     oggi: () => attivita().filter((v) => v.data === oggi || arretrata(v)).sort(perStato),
     domani: () => attivita().filter((v) => v.data === domani).sort(perStato),
     nessuna: () => attivita().filter((v) => !v.data && (!v.fatta || v.fattaIl === oggi)).sort(perStato), // le fatte restano visibili fino a sera
-    dopo: () => attivita().filter((v) => v.data > domani && !v.fatta).sort(perStato),
+    dopo: () => attivita().filter((v) => v.data > domani && (!v.fatta || v.fattaIl === oggi)).sort(perStato),
   };
   const eventiDel = (s) => voci.filter((v) => v.tipo === "evento" && v.data === s)
     .sort((a, b) => (a.ora || "").localeCompare(b.ora || "") || perArrivo(a, b)); // prima quelli di tutto il giorno
   const daQuando = (s) => s === piu(oggi, -1) ? "da ieri" : s > piu(oggi, -7) ? "da " + fSettimana(s) : "dal " + fCorto(s);
-  const orario = (v) => !v.ora ? "Tutto il giorno" : v.fine ? `${v.ora} – ${v.fine}` : v.ora;
+  const orario = (v) => !v.ora ? "Tutto il giorno" : !v.fine ? v.ora : `${v.ora} – ${v.fine}${v.fine < v.ora ? " del giorno dopo" : ""}`;
 
   /* ---------- disegno ---------- */
   function rigaAttivita(v, lista) {
@@ -102,8 +102,9 @@
   function prova(f) { try { f(); return true; } catch (e) { messaggio(e.message); disegna(); return false; } }
 
   /* ---------- azioni ---------- */
-  function segna(v, fatta) { // una cosa rimasta indietro e finita oggi conta come fatta oggi
-    prova(() => Dati.modifica(v.id, { fatta, fattaIl: fatta ? oggi : null, ...(fatta && arretrata(v) ? { data: oggi } : null) }));
+  function segna(v, fatta) { // una cosa rimasta indietro e finita oggi conta come fatta oggi; togliendo la spunta torna com'era
+    const giorni = fatta && arretrata(v) ? { data: oggi, dataPrima: v.data } : !fatta && v.dataPrima ? { data: v.dataPrima, dataPrima: null } : null;
+    prova(() => Dati.modifica(v.id, { fatta, fattaIl: fatta ? oggi : null, ...giorni }));
   }
   const dataDa = (meta) => meta === "oggi" ? oggi : meta === "domani" ? domani : meta === "nessuna" ? null : meta;
   const nomeMeta = (d) => d === oggi ? "oggi" : d === domani ? "domani" : d ? fLungo(d) : "senza programma";
@@ -195,16 +196,17 @@
   });
 
   /* ---------- scheda ---------- */
-  let aperta = null; // la voce com'era quando si è aperta la scheda
+  let aperta = null, giorniScheda = null; // la voce, e che giorni erano oggi e domani, quando si è aperta la scheda
   const quando = (x) => { const r = document.querySelector(`[name=quando]${x ? `[value=${x}]` : ":checked"}`); if (x) r.checked = true; return r && r.value; };
   function regole() {
     const ev = aperta.tipo === "evento";
     $("s-quando").hidden = ev; $("s-riga-tutto").hidden = !ev;
     $("s-riga-data").hidden = !ev && quando() !== "altro";
     $("s-orari").hidden = !ev || $("s-tutto").checked;
+    $("s-dopo").hidden = $("s-orari").hidden || !$("s-ora").value || !$("s-fine").value || $("s-fine").value >= $("s-ora").value;
   }
   function apriScheda(v) {
-    aperta = v;
+    aperta = v; giorniScheda = { oggi, domani, nessuna: null };
     const ev = v.tipo === "evento";
     $("scheda-titolo").textContent = v.id ? (ev ? "Evento" : "Da fare") : "Nuovo evento";
     $("s-cosa").textContent = ev ? "Titolo" : "Cosa";
@@ -219,24 +221,29 @@
     if (!v.id) $("s-titolo").focus();
   }
   $("scheda-form").addEventListener("change", regole);
+  $("scheda-form").addEventListener("input", () => { $("s-errore").hidden = true; }); // l'avviso sparisce appena si corregge
   $("scheda-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const sbaglio = (t) => { $("s-errore").textContent = t; $("s-errore").hidden = false; };
     const ev = aperta.tipo === "evento", q = quando();
     const c = { titolo: $("s-titolo").value.trim(), note: $("s-note").value.trim() };
-    c.data = ev || q === "altro" ? $("s-data").value || null : dataDa(q);
+    c.data = ev || q === "altro" ? $("s-data").value || null : giorniScheda[q]; // se intanto è passata mezzanotte, la data non slitta
     if (!c.titolo) return sbaglio("Scrivi un titolo.");
     if ((ev || q === "altro") && !c.data) return sbaglio("Scegli un giorno.");
     if (ev) {
       c.ora = $("s-tutto").checked ? null : $("s-ora").value || null;
       c.fine = c.ora ? $("s-fine").value || null : null;
       if (!$("s-tutto").checked && !c.ora) return sbaglio("Metti l'ora di inizio, oppure scegli «Tutto il giorno».");
-      if (c.fine && c.fine <= c.ora) return sbaglio("La fine deve venire dopo l'inizio.");
+      if (c.fine && c.fine === c.ora) return sbaglio("Inizio e fine sono uguali.");
     }
     try {
       if (aperta.id) {
         const cambiati = Object.fromEntries(Object.entries(c).filter(([k, x]) => x !== (aperta[k] ?? (k === "note" ? "" : null))));
-        if (Object.keys(cambiati).length) Dati.modifica(aperta.id, cambiati);
+        if ("data" in cambiati && aperta.dataPrima) cambiati.dataPrima = null;
+        if (Object.keys(cambiati).length) {
+          if (trova(aperta.id)) Dati.modifica(aperta.id, cambiati);
+          else { Dati.ripristina({ ...aperta, ...cambiati }); messaggio("Era stata eliminata sull'altro dispositivo: l'ho rimessa con le tue modifiche."); }
+        }
       } else Dati.aggiungi({ tipo: "evento", ...c });
     } catch (x) { return sbaglio(x.message); }
     if (ev) { giorno = c.data; mese = c.data.slice(0, 7); disegna(); }
@@ -247,7 +254,7 @@
     $("scheda").close();
     if (v && prova(() => Dati.elimina(v.id))) messaggio("Eliminato: " + v.titolo, "Annulla", () => prova(() => Dati.ripristina(v)));
   });
-  $("nuovo-evento").addEventListener("click", () => apriScheda({ tipo: "evento", titolo: "", note: "", data: giorno, ora: null, fine: null }));
+  $("nuovo-evento").addEventListener("click", () => apriScheda({ tipo: "evento", titolo: "", note: "", data: giorno.slice(0, 7) === mese ? giorno : mese + "-01", ora: null, fine: null }));
   for (const b of document.querySelectorAll("[data-chiudi]")) b.addEventListener("click", () => b.closest("dialog").close());
 
   /* ---------- mese ---------- */

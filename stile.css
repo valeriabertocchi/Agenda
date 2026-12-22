@@ -1,12 +1,10 @@
 @font-face{font-family:Inter;src:url(vendor/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
-/* Colori, tutti qui: per cambiare aspetto si parte da queste righe */
-:root{color-scheme:light dark;
-  --fondo:light-dark(#f5f5f5,#141416);--carta:light-dark(#fff,#1f1f22);--riga:light-dark(#e6e6e8,#323236);
-  --testo:light-dark(#1b1b1d,#f2f2f4);--testo2:light-dark(#66666b,#a3a3aa);
-  --pieno:light-dark(#1b1b1d,#f2f2f4);--su-pieno:light-dark(#fff,#1b1b1d);
-  --evento:light-dark(#e4e9f2,#2a3547);--evento-bordo:light-dark(#6d86b0,#7f9acb);--su-evento:light-dark(#2b3a55,#dbe5f7);
-  --rosso:light-dark(#b3142c,#ff7f8c);--raggio:16px}
+/* Colori, tutti qui: per cambiare aspetto si parte da queste righe (prima chiaro, poi scuro) */
+:root{color-scheme:light dark;--raggio:16px;
+  --fondo:#f5f5f5;--carta:#fff;--riga:#e6e6e8;--testo:#1b1b1d;--testo2:#66666b;--pieno:#1b1b1d;--su-pieno:#fff;--evento:#e4e9f2;--evento-bordo:#6d86b0;--su-evento:#2b3a55;--rosso:#b3142c}
+@media(prefers-color-scheme:dark){:root{
+  --fondo:#141416;--carta:#1f1f22;--riga:#323236;--testo:#f2f2f4;--testo2:#a3a3aa;--pieno:#f2f2f4;--su-pieno:#1b1b1d;--evento:#2a3547;--evento-bordo:#7f9acb;--su-evento:#dbe5f7;--rosso:#ff7f8c}}
 
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -106,6 +104,7 @@ legend{margin-bottom:6px}
 .azioni{display:flex;justify-content:space-between;gap:10px}
 .azioni .pieno{flex:1;min-height:50px;border-radius:25px;font-size:16px}
 .errore{color:var(--rosso);font-size:15px}
+.nota{color:var(--testo2);font-size:15px;margin-top:-6px}
 #account p{margin-bottom:10px}
 #account-email{font-weight:600}
 
@@ -146,9 +145,7 @@ legend{margin-bottom:6px}
   #mese-dopo{margin-right:0}
   #striscia{display:none}
 }
-@media(min-width:900px){
-  .mese-e-giorno{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
-  #del-giorno{margin:0}
+@media(min-width:700px){
   #calendario{padding:0}
   .nomi{text-align:end;border-bottom:1px solid var(--riga)}
   .nomi span{padding:4px 12px}
@@ -161,5 +158,9 @@ legend{margin-bottom:6px}
   .casella .evento small{flex:none;font-size:13px;opacity:.8}
   .casella .evento span{overflow:hidden;text-overflow:ellipsis}
   .altri{display:block;font-size:13px;color:var(--testo2);padding-left:6px}
+}
+@media(min-width:900px){
+  .mese-e-giorno{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+  #del-giorno{margin:0}
 }
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}}

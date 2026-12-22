@@ -1,6 +1,6 @@
 /* Agenda — copia dell'app sul dispositivo, così si apre anche senza internet.
    A ogni pubblicazione cambia VERSIONE: iPad e iPhone scaricano tutto insieme e propongono "Aggiorna". */
-const VERSIONE = "agenda-2026-12-22-1";
+const VERSIONE = "agenda-2026-12-22-2";
 const FILE = ["./", "index.html", "stile.css", "config.js", "dati.js", "app.js", "manifest.webmanifest",
   "vendor/supabase-2.118.0.js", "vendor/inter.woff2", "icone/icona-180.png", "icone/icona-192.png"];
 

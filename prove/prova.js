@@ -22,8 +22,8 @@ const attendi=async(f,ms=6000)=>{const t=Date.now();let v;while(Date.now()-t<ms)
  await giro(tel);ok('telefono: stessi dati',await attendi(async()=>(await lista(tel,'oggi')).length===2&&(await lista(tel,'nessuna')).length===2),await lista(tel,'oggi'));
  // evento
  await ipad.click('#nuovo-evento');await ipad.click('#s-salva');ok('evento senza titolo rifiutato',await ipad.isVisible('#s-errore'));
- await ipad.fill('#s-titolo','Pranzo con Anna');await ipad.fill('#s-data','2026-12-24');await ipad.uncheck('#s-tutto');await ipad.fill('#s-ora','13:00');await ipad.fill('#s-fine','12:00');await ipad.click('#s-salva');
- ok('fine prima di inizio rifiutata',(await ipad.textContent('#s-errore')).includes('dopo'));await ipad.fill('#s-fine','14:00');await ipad.click('#s-salva');
+ await ipad.fill('#s-titolo','Pranzo con Anna');await ipad.fill('#s-data','2026-12-24');await ipad.uncheck('#s-tutto');await ipad.fill('#s-ora','13:00');await ipad.fill('#s-fine','12:00');await ipad.press('#s-fine','Tab');
+ ok('fine prima di inizio: avvisa che è il giorno dopo',await ipad.isVisible('#s-dopo')&&!(await ipad.isVisible('#s-errore')));await ipad.fill('#s-fine','14:00');await ipad.click('#s-salva');
  await ipad.click('#nuovo-evento');await ipad.fill('#s-titolo','Vigilia');await ipad.click('#s-salva');
  ok('eventi del giorno, tutto il giorno per primo',JSON.stringify(await ipad.$$eval('#eventi-del-giorno .evento',L=>L.map(x=>x.innerText)))===JSON.stringify(['Vigilia\nTutto il giorno','Pranzo con Anna\n13:00 – 14:00']),await ipad.$$eval('#eventi-del-giorno .evento',L=>L.map(x=>x.innerText)));
  ok('eventi non finiscono tra le cose da fare',!(await lista(ipad,'dopo')).length);
