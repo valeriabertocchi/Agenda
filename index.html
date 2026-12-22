@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agenda</title>
+<meta name="description" content="Agenda personale: cose da fare ed eventi.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone/icona-192.png">
+<link rel="apple-touch-icon" href="icone/icona-180.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="app" hidden>
+  <header id="testata">
+    <h1><span id="nome-giorno"></span> <span id="data-giorno"></span></h1>
+    <button id="tasto-account" class="tondo" aria-label="Account e salvataggio"><span id="spia"></span></button>
+  </header>
+
+  <main>
+    <section id="liste" aria-label="Cose da fare">
+      <article class="lista" data-drop="oggi"><h2>Oggi</h2><ul id="ul-oggi"></ul>
+        <form class="veloce" data-lista="oggi"><input id="v-oggi" aria-label="Nuova cosa da fare oggi" placeholder="Scrivi…" maxlength="300" enterkeyhint="done" autocomplete="off"><button aria-label="Aggiungi a oggi">+</button></form></article>
+      <article class="lista" data-drop="domani"><h2>Domani</h2><ul id="ul-domani"></ul>
+        <form class="veloce" data-lista="domani"><input id="v-domani" aria-label="Nuova cosa da fare domani" placeholder="Scrivi…" maxlength="300" enterkeyhint="done" autocomplete="off"><button aria-label="Aggiungi a domani">+</button></form></article>
+      <article class="lista" data-drop="nessuna"><h2>Senza programma</h2><ul id="ul-nessuna"></ul>
+        <form class="veloce" data-lista="nessuna"><input id="v-nessuna" aria-label="Nuova cosa da fare senza programma" placeholder="Scrivi…" maxlength="300" enterkeyhint="done" autocomplete="off"><button aria-label="Aggiungi a senza programma">+</button></form></article>
+      <article class="lista" id="piu-avanti" hidden><h2>Più avanti</h2><ul id="ul-dopo"></ul></article>
+    </section>
+
+    <section id="eventi" aria-labelledby="titolo-mese">
+      <header>
+        <h2 id="titolo-mese"></h2>
+        <div class="comandi">
+          <button id="mese-prima" class="tondo" aria-label="Mese precedente">‹</button>
+          <button id="mese-oggi">Oggi</button>
+          <button id="mese-dopo" class="tondo" aria-label="Mese successivo">›</button>
+          <button id="nuovo-evento" class="pieno">+ Evento</button>
+        </div>
+      </header>
+      <div class="mese-e-giorno">
+        <div id="calendario">
+          <div class="nomi" aria-hidden="true"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
+          <div id="caselle"></div>
+        </div>
+        <div id="del-giorno"><h3 id="titolo-del-giorno"></h3><div id="eventi-del-giorno"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="scheda" aria-labelledby="scheda-titolo">
+  <form id="scheda-form" autocomplete="off">
+    <div class="riga-titolo"><h2 id="scheda-titolo"></h2><button type="button" class="tondo" data-chiudi aria-label="Chiudi">×</button></div>
+    <label><span id="s-cosa">Cosa</span><input id="s-titolo" maxlength="300"></label>
+    <fieldset id="s-quando"><legend>Quando</legend>
+      <label class="scelta"><input type="radio" name="quando" value="oggi">Oggi</label>
+      <label class="scelta"><input type="radio" name="quando" value="domani">Domani</label>
+      <label class="scelta"><input type="radio" name="quando" value="nessuna">Senza programma</label>
+      <label class="scelta"><input type="radio" name="quando" value="altro">Altro giorno</label>
+    </fieldset>
+    <label id="s-riga-data">Giorno<input id="s-data" type="date"></label>
+    <label class="interruttore" id="s-riga-tutto"><input id="s-tutto" type="checkbox">Tutto il giorno</label>
+    <div class="coppia" id="s-orari"><label>Inizio<input id="s-ora" type="time"></label><label>Fine, se c'è<input id="s-fine" type="time"></label></div>
+    <label>Note<textarea id="s-note" rows="3" maxlength="5000"></textarea></label>
+    <p id="s-errore" class="errore" role="alert" hidden></p>
+    <div class="azioni"><button type="button" id="s-elimina" class="testo">Elimina</button><button class="pieno" id="s-salva"></button></div>
+  </form>
+</dialog>
+
+<dialog id="account" aria-labelledby="account-titolo">
+  <div class="riga-titolo"><h2 id="account-titolo">Account</h2><button type="button" class="tondo" data-chiudi aria-label="Chiudi">×</button></div>
+  <p id="account-email"></p>
+  <p id="account-stato" role="status"></p>
+  <div class="azioni"><button id="esci" class="testo">Esci da questo dispositivo</button></div>
+</dialog>
+
+<dialog id="sposta" aria-label="Sposta in un altro giorno"><p id="sposta-cosa"></p><div class="mete"></div><button type="button" data-chiudi>Annulla</button></dialog>
+<div id="striscia" hidden aria-hidden="true"><div class="mete"></div></div>
+<div id="volante" hidden aria-hidden="true"></div>
+<div id="messaggio" role="status" hidden><span id="messaggio-testo"></span><button id="messaggio-tasto"></button></div>
+
+<section id="accesso" hidden>
+  <form id="accesso-form">
+    <h1 id="accesso-titolo"></h1>
+    <p id="accesso-spiega"></p>
+    <label id="a-riga-email">Email<input id="a-email" type="email" autocomplete="username" autocapitalize="off"></label>
+    <label id="a-riga-password">Password<input id="a-password" type="password"></label>
+    <p id="a-errore" class="errore" role="alert" hidden></p>
+    <p id="a-bene" role="status" hidden></p>
+    <button class="pieno" id="a-invia"></button>
+    <button type="button" class="testo" id="a-cambia"></button>
+    <button type="button" class="testo" id="a-dimenticata">Password dimenticata?</button>
+  </form>
+</section>
+
+<script src="config.js"></script>
+<script src="vendor/supabase-2.118.0.js"></script>
+<script src="dati.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
